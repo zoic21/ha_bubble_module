@@ -55,11 +55,11 @@ The YAML IDs are `signature_square`, `signature_compact`, `signature_room`, `sig
 
 ## Updates and Module Store
 
-This repository contains the distributions and documentation. It does not automatically publish modules to the Module Store.
+Create one discussion per module in [Share your Modules](https://github.com/Clooos/Bubble-Card/discussions/categories/share-your-modules), with a screenshot and the complete generated YAML in a fenced block. Put `<!-- bubble-store:MODULE_ID:begin -->` immediately before the opening fence and `<!-- bubble-store:MODULE_ID:end -->` immediately after the closing fence. Use the root YAML key as `MODULE_ID`, for example `signature_panel`.
 
-Publishing to the store requires a separate discussion for each module in [Share your Modules](https://github.com/Clooos/Bubble-Card/discussions/categories/share-your-modules), including its complete export and a screenshot. The store discussions have not been created yet.
+After a successful build on `main`, [Build module distributions](.github/workflows/build.yml) finds open conversations by `zoic21` in that category and replaces the fenced YAML between the markers when the generated version is newer. Increment the version in the module source to release an update. The Module Store offers the new version to users the next time it checks for updates.
 
-For a manual installation, import the updated YAML file again. For a store release, update the YAML in the same discussion and increase the version. A commit in this repository does not, by itself, update modules installed in Home Assistant.
+Set the repository Actions secret `BUBBLE_STORE_TOKEN` to a classic GitHub personal access token for `zoic21` with the `public_repo` scope. The workflow can also be run manually with **Preview Module Store updates** enabled to check which discussions match and which versions would be published. For a manual installation, import the updated YAML file again.
 
 ## Standalone Signature presentations
 

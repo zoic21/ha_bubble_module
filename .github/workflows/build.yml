@@ -11,6 +11,11 @@ on:
       - 'package-lock.json'
       - '.github/workflows/build.yml'
   workflow_dispatch:
+    inputs:
+      dry_run_store:
+        description: Preview Module Store updates
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -43,3 +48,9 @@ jobs:
         env:
           BUILD_BRANCH: ${{ github.ref_name }}
         run: bash scripts/build-and-commit.sh
+      - name: Synchronize Bubble Card Module Store
+        if: github.repository == 'zoic21/ha_bubble_module' && github.ref == 'refs/heads/main'
+        env:
+          BUBBLE_STORE_TOKEN: ${{ secrets.BUBBLE_STORE_TOKEN }}
+          BUBBLE_STORE_DRY_RUN: ${{ inputs.dry_run_store }}
+        run: node scripts/sync-bubble-store.cjs
