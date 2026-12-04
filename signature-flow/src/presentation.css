@@ -1,9 +1,24 @@
 [data-signature-flow] .bubble-container {
-  height:${height}px!important;
-  padding:14px;
+  --sf-full-height:${height}px;
+  --sf-padding:14px;
+  --sf-vertical-inset:calc(2 * var(--sf-padding) + 2px);
+  --sf-name-row:max(17px,calc(var(--signature-name-font-size,14px)*1.2));
+  --sf-value-row:max(34px,calc(var(--signature-value-font-size,28px)*1.2));
+  --sf-secondary-row:max(16px,calc(var(--signature-secondary-font-size,13px)*1.2));
+  --sf-node-height:max(76px,calc(var(--sf-name-row) + var(--sf-value-row) + var(--sf-secondary-row) + 8px));
+  --sf-row-height:max(var(--sf-node-height),calc((var(--sf-full-height) - var(--sf-vertical-inset)) / 3));
+  --sf-diagram-height:calc(3 * var(--sf-row-height));
+  height:calc(var(--sf-diagram-height) + var(--sf-vertical-inset))!important;
+  padding:var(--sf-padding);
   box-sizing:border-box;
   /* @include shared/src/styles/card-frame.css {"IMPORTANT":" !important"} */
   /* @include shared/src/styles/card-surface.css {"IMPORTANT":" !important"} */
+}
+[data-signature-flow] .bubble-container[data-sf-rows="2"] {
+  --sf-diagram-height:calc(2 * var(--sf-row-height));
+}
+[data-signature-flow] .bubble-container[data-sf-rows="1"] {
+  --sf-diagram-height:var(--sf-node-height);
 }
 [data-signature-flow="compact"] .bubble-container {
   padding-inline:10px
@@ -65,7 +80,7 @@
   grid-template-columns:36px minmax(0,1fr);
   gap:10px;
   align-items:center;
-  min-height:76px;
+  min-height:var(--sf-node-height);
   padding:2px 0;
   border-radius:16px;
   background:var(--sf-surface);
@@ -78,7 +93,7 @@
 }
 .sf-content {
   display:grid;
-  grid-template-rows:max(17px,calc(var(--signature-name-font-size,14px)*1.2)) max(34px,calc(var(--signature-value-font-size,28px)*1.2)) max(16px,calc(var(--signature-secondary-font-size,13px)*1.2));
+  grid-template-rows:var(--sf-name-row) var(--sf-value-row) var(--sf-secondary-row);
   gap:2px;
   min-width:0;
   align-items:start
@@ -113,7 +128,7 @@
 .sf-value {
   /* @include shared/src/styles/value.css */
   white-space:nowrap;
-  line-height:max(34px,calc(var(--signature-value-font-size,28px)*1.2));
+  line-height:var(--sf-value-row);
   font-variant-numeric:tabular-nums;
   border-radius:6px
 }
@@ -144,13 +159,13 @@
 .sf-slot-2 {
   background:transparent;
   width:min(170px,calc(50% - 20px));
-  top:50%;
+  top:var(--sf-middle-position);
   transform:translateY(-50%);
   left:0
 }
 .sf-slot-5 {
   width:140px;
-  top:50%;
+  top:var(--sf-middle-position);
   transform:translateY(-50%);
   right:0
 }

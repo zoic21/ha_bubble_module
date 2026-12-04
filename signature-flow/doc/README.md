@@ -8,7 +8,7 @@ Signature Flow displays up to six configurable blocks and their connections, wit
 2. Add `signature_flow` to a Bubble `button` card with `button_type: state`.
 3. Open **Modules → Signature Flow** and configure the numbered blocks in the visual form, or edit `signature_flow.slots` in YAML.
 
-The folder and distribution are named `signature-flow`; the module ID and options key are `signature_flow`. Version: **3.7.0**. The module is self-contained; use it without the `signature` design module on the same card. Options are configured in the French visual form or in YAML. Sliders and other card types are outside its scope.
+The folder and distribution are named `signature-flow`; the module ID and options key are `signature_flow`. Version: **3.7.1**. The module is self-contained; use it without the `signature` design module on the same card. Options are configured in the French visual form or in YAML. Sliders and other card types are outside its scope.
 
 ## 3.6.7 — 30 octobre 2026 — alignement des blocs centraux
 
@@ -126,7 +126,9 @@ At card widths below 490 px, slots 1, 2 and 3 form an aligned left column. Slots
 
 Secondary text stays left-aligned below its slot's name and primary value at every width, including slot 3 in the small layout. Battery percentages therefore share the same text-column alignment as solar secondary text.
 
-The default height is **310 px** on mobile and desktop. The card fills its parent width; the home example reserves 12 columns and 5 rows in a Sections view. `height` accepts 280–600 px. Keep the dashboard row reservation consistent with a changed height. Icons use the same native Home Assistant hover feedback as Signature Compact, clipped to their rounded backgrounds. Hovering a block name or value does not change its background.
+The full layout is **310 px** high by default on mobile and desktop. `height` sets the full layout size (280–600 px). If the upper slots (1 and 4) or the lower slots (3 and 6) are all absent or disabled, the card removes that row's space and moves the junction with the middle slots. The default card is about 217 px high with one outer row and 106 px high with just the middle row. Larger theme fonts can increase those heights so their content fits. In a Sections view, use `grid_options.rows: auto` so the dashboard follows the card's height.
+
+The card fills its parent width. Icons use the same native Home Assistant hover feedback as Signature Compact, clipped to their rounded backgrounds. Hovering a block name or value does not change its background.
 
 ```yaml
 type: custom:bubble-card
@@ -136,7 +138,7 @@ entity: sensor.home_power
 card_layout: large
 grid_options:
   columns: 12
-  rows: 5
+  rows: auto
 modules:
   - signature_flow
 signature_flow:
@@ -322,6 +324,10 @@ Named colors such as `blue` use the shared native theme palette (`var(--blue-col
 Main-entity templates such as `{{ states(entity) }}` and `{{ state_attr(entity, 'friendly_name') }}` retain the card entity for default more-info actions. Explicit actions still take priority; templates with dynamic, unidentified entities have no inferred target.
 
 ## Release notes
+
+### 3.7.1
+
+- Removes empty upper and lower rows and repositions the middle slots, junction and connections. A slot stays visible when its measurement is zero or unavailable.
 
 ### 3.6.1 — 10 October 2026
 

@@ -8,7 +8,7 @@ name: Énergie & eau
 card_layout: large
 grid_options:
   columns: 12
-  rows: 5
+  rows: auto
 modules:
   - signature_flow
 signature_flow:

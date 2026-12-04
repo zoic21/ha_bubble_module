@@ -1,5 +1,5 @@
 name: Signature Flow
-version: 3.7.0
+version: 3.7.1
 creator: Loïc
 supported:
   - button
@@ -13,7 +13,7 @@ editor:
     type: signature_flow_options_v2
     fields:
       height:
-        label: Hauteur de la carte (px)
+        label: Hauteur avec trois rangées (px)
         selector:
           number:
             mode: box
@@ -21,7 +21,7 @@ editor:
             max: 600
             step: 1
         default: 310
-        description: "Défaut : 310 px. Adapter aussi la réservation des lignes du dashboard."
+        description: "Défaut : 310 px. La carte se resserre si une rangée haute ou basse est vide. En vue Sections, laisser les lignes en automatique."
         visible_if: "!card || ((card.card_type || 'button') === 'button' && card.button_type !== 'slider')"
       name:
         label: Libellé accessible du diagramme

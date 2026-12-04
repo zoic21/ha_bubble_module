@@ -4,6 +4,65 @@ const {fixture} = require('./browser.cjs');
 const {render} = require('./fixtures.cjs');
 const {loadModule} = require('../../shared/test/module.cjs');
 
+test('Flow removes unused outer rows and keeps wires aligned when slots change', async t => {
+  const page = await fixture(t);
+  const code = loadModule('signature-flow').code;
+  for (const width of [328, 760]) {
+    await render(page, {width, value: 1.22});
+    for (const {ids, height, canvasHeight, middlePosition} of [
+      {ids: [1, 2, 5], height: 217, canvasHeight: 187, middlePosition: .75},
+      {ids: [2, 4, 5], height: 217, canvasHeight: 187, middlePosition: .75},
+      {ids: [2, 3, 5, 6], height: 217, canvasHeight: 187, middlePosition: .25},
+      {ids: [2, 5], height: 106, canvasHeight: 76, middlePosition: .5},
+      {ids: [1, 2, 3, 4, 5, 6], height: 310, canvasHeight: 280, middlePosition: .5}
+    ]) {
+      const geometry = await page.evaluate(async ({ids, code}) => {
+        const ctx = window.contexts.find(ctx => ctx._signatureFlow);
+        const flow = ctx._signatureFlow;
+        const shadow = ctx.card.getRootNode();
+        const slots = ctx.config.signature_flow.slots;
+        ctx.flowSlots ??= {...slots};
+        for (const [id, slot] of Object.entries(ctx.flowSlots)) {
+          if (ids.includes(Number(id))) slots[id] = {...slot, enabled: true};
+          else if (Number(id) % 2 !== 0) slots[id] = {...slot, enabled: false};
+          else delete slots[id];
+        }
+        const css = new Function('hass', 'onTeardown', 'renderTemplate', 'return `' + code + '`;')
+          .call(ctx, ctx._hass, fn => ctx.teardown = fn, value => value);
+        shadow.querySelector('style:last-child').textContent = css;
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const canvas = flow.canvas.getBoundingClientRect();
+        const card = flow.host.getBoundingClientRect();
+        const nodes = ids.map(id => flow.nodes[id].el.getBoundingClientRect());
+        const junction = Number(flow.junction.getAttribute('cy'));
+        const leftMiddle = nodes[ids.indexOf(2)];
+        const rightMiddle = nodes[ids.indexOf(5)];
+        return {
+          height: card.height,
+          canvasHeight: canvas.height,
+          viewBoxHeight: flow.wires.viewBox.baseVal.height,
+          junction,
+          middle: [leftMiddle, rightMiddle].map(node => (node.top + node.bottom) / 2 - canvas.top),
+          wireEnds: [1, 2, 3, 5].filter(id => ids.includes(id))
+            .map(id => (id === 5 ? flow.edges[id].points[0] : flow.edges[id].points.at(-1))[1]),
+          visible: Object.entries(flow.nodes).filter(([, node]) => !node.el.hidden).map(([id]) => Number(id)),
+          fits: nodes.every(node => node.top >= canvas.top - .1 && node.bottom <= canvas.bottom + .1),
+          outerWires: [4, 6].filter(id => ids.includes(id)).map(id => flow.edges[id].length)
+        };
+      }, {ids, code});
+      const detail = JSON.stringify({width, ids, geometry});
+      assert.equal(Math.round(geometry.height), height, detail);
+      assert.equal(Math.round(geometry.canvasHeight), canvasHeight, detail);
+      assert.ok(Math.abs(geometry.viewBoxHeight - geometry.canvasHeight) < .1, detail);
+      assert.ok(Math.abs(geometry.junction - geometry.canvasHeight * middlePosition) < .1, detail);
+      assert.ok([...geometry.middle, ...geometry.wireEnds].every(y => Math.abs(y - geometry.junction) < .1), detail);
+      assert.deepEqual(geometry.visible, ids, detail);
+      assert.ok(geometry.fits, detail);
+      assert.ok(geometry.outerWires.every(length => length > 0), detail);
+    }
+  }
+});
+
 test('upper and lower sources stay aligned when the upper right slot toggles across responsive widths', async t => {
   const page = await fixture(t);
   const code = loadModule('signature-flow').code;

@@ -36,6 +36,7 @@
       document.removeEventListener('keydown', current.modalityKey, true);
       document.removeEventListener('pointerdown', current.modalityPointer, true);
       canvas.remove();
+      host.removeAttribute('data-sf-rows');
       root.removeAttribute('data-signature-flow');
       if (this._signatureFlow === current) delete this._signatureFlow;
     };
@@ -175,7 +176,7 @@
           bottom:r.bottom-box.top, cx:(r.left+r.right)/2-box.left, cy:(r.top+r.bottom)/2-box.top};
       };
       const upper = local(1), lower = local(3), right = local(5);
-      const x = box.width/2, y = box.height/2;
+      const x = box.width/2, y = box.height*current.middlePosition/100;
       current.center = {x,y,1:upper.cy,3:lower.cy};
       attr(wires, 'viewBox', '0 0 '+box.width+' '+box.height);
       const route = current.route = (key, points) => {
@@ -319,6 +320,15 @@
   };
   const actions = (cfg,prefix) => ({tap_action:cfg[prefix+'_tap_action'],hold_action:cfg[prefix+'_hold_action'],
     double_tap_action:cfg[prefix+'_double_tap_action']});
+  const upper = shown(1) || shown(4);
+  const lower = shown(3) || shown(6);
+  attr(host, 'data-sf-rows', 1+Number(upper)+Number(lower));
+  // The junction and both middle slots share a position within the retained rows.
+  const middlePosition = upper === lower ? 50 : upper ? 75 : 25;
+  if (runtime.middlePosition !== middlePosition) {
+    runtime.middlePosition = middlePosition;
+    runtime.canvas.style.setProperty('--sf-middle-position', middlePosition+'%');
+  }
   let geometryChanged = false;
   for (const key of ids) {
     const node = runtime.nodes[key], edge = runtime.edges[key], cfg = slots[key] || {};

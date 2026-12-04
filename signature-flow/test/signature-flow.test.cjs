@@ -44,10 +44,10 @@ function fixture(t,extra={},data={}) {
   const css=run(ctx,hass);t.after(()=>ctx.teardown());return {ctx,hass,css,r:ctx._signatureFlow};
 }
 test('distribution metadata and the home example agree on the module ID',()=>{
-  assert.equal(definition.name,'Signature Flow');assert.equal(definition.version,'3.7.0');assert.deepEqual(definition.supported,['button']);
+  assert.equal(definition.name,'Signature Flow');assert.equal(definition.version,'3.7.1');assert.deepEqual(definition.supported,['button']);
   const home=YAML.parse(fs.readFileSync(path.join(base,'examples/home.yaml'),'utf8'));
   assert.deepEqual(home.modules,['signature_flow']);assert.equal(home.signature_flow.slots[6].primary_scale,1000);
-  assert.equal(home.grid_options.rows,5);assert.equal(home.signature_flow.height,310);
+  assert.equal(home.grid_options.rows,'auto');assert.equal(home.signature_flow.height,310);
   assert.equal(home.signature_flow.slots[2].secondary,'');
   assert.deepEqual(home.signature_flow.animation,{speed:24,max_arrows:5,reference:10000});
   assert.equal(home.signature_flow.slots[6].animation.reference,20);
@@ -77,12 +77,12 @@ test('cached CSS still tracks sensors and updates only when effective height cha
   assert.ok(reads.has('sensor.solar'));
   assert.equal(r.nodes[1].number.textContent,'2\u202f400');
   ctx.config={...ctx.config,signature_flow:{...ctx.config.signature_flow,height:400}};
-  assert.match(run(ctx,changed),/height:400px!important/);
+  assert.match(run(ctx,changed),/--sf-full-height:400px/);
   assert.equal(writes,1);
   ctx.config.signature_flow.height=400.0;
   run(ctx,changed);assert.equal(writes,1);
   ctx.config.signature_flow.height=900;
-  assert.match(run(ctx,changed),/height:600px!important/);
+  assert.match(run(ctx,changed),/--sf-full-height:600px/);
   assert.equal(writes,2);
   ctx.config.signature_flow.height=800;
   run(ctx,changed);assert.equal(writes,2);
