@@ -1,0 +1,93 @@
+name: Update Module Store installation instructions
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/edit-store-installation.yml]
+
+permissions: {}
+
+jobs:
+  edit-discussions:
+    if: github.repository == 'zoic21/ha_bubble_module' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Edit Square and Room installation instructions
+        env:
+          BUBBLE_STORE_TOKEN: ${{ secrets.BUBBLE_STORE_TOKEN }}
+        run: |
+          node <<'NODE'
+          const token = process.env.BUBBLE_STORE_TOKEN;
+          const targets = [
+            {id: 'D_kwDOKImzF84ArwSK', number: 2739, name: 'Square', key: 'signature_square'},
+            {id: 'D_kwDOKImzF84ArwR3', number: 2738, name: 'Room', key: 'signature_room'},
+          ];
+
+          if (!token) throw new Error('BUBBLE_STORE_TOKEN must be configured');
+
+          async function request(query, variables) {
+            const response = await fetch('https://api.github.com/graphql', {
+              method: 'POST',
+              headers: {authorization: 'Bearer ' + token, 'content-type': 'application/json', 'user-agent': 'ha-bubble-module'},
+              body: JSON.stringify({query, variables}),
+              redirect: 'error',
+              signal: AbortSignal.timeout(20_000),
+            });
+            if (!response.ok) throw new Error('GitHub API returned HTTP ' + response.status);
+            const result = await response.json();
+            if (result.errors?.length) throw new Error(result.errors.map(error => error.message).join('\n'));
+            return result.data;
+          }
+
+          async function editDiscussions() {
+            for (const {id, number, name, key} of targets) {
+              const {viewer, node} = await request(`query($id: ID!) {
+                viewer { login }
+                node(id: $id) { ... on Discussion {
+                  id number url title body closed viewerCanUpdate
+                  author { login } category { slug } repository { nameWithOwner }
+                } }
+              }`, {id});
+              if (!node || viewer.login !== 'zoic21' || node.author?.login !== 'zoic21' || node.id !== id ||
+                  node.number !== number || node.title !== '[JS+Editor Module] Signature ' + name ||
+                  node.repository.nameWithOwner !== 'Clooos/Bubble-Card' || node.category.slug !== 'share-your-modules' ||
+                  node.closed || !node.viewerCanUpdate) {
+                throw new Error('Unexpected discussion or permissions for #' + number);
+              }
+
+              const begin = `<!-- bubble-store:${key}:begin -->`;
+              const [description, managed, ...extra] = node.body.split(begin);
+              const paragraph = 'When migrating from the original **Signature** module, replace `signature` with `' +
+                key + '`, move the options under that key and remove `layout`.\n\n';
+              if (!managed || extra.length || !managed.includes(`<!-- bubble-store:${key}:end -->`) ||
+                  !description.includes(`Install **Signature ${name}** from the **Module Store**`)) {
+                throw new Error('Installation or YAML block changed in discussion #' + number);
+              }
+              if (!description.includes(paragraph)) {
+                if (/migrat/i.test(description)) throw new Error('Review installation text in discussion #' + number);
+                console.log('Installation instructions verified ' + node.url);
+                continue;
+              }
+              const revised = description.replace(paragraph, '');
+              if (/migrat/i.test(revised)) throw new Error('Unexpected migration text in discussion #' + number);
+              const body = revised + begin + managed;
+              const {updateDiscussion} = await request(`mutation($input: UpdateDiscussionInput!) {
+                updateDiscussion(input: $input) { discussion { id url body } }
+              }`, {input: {discussionId: id, body}});
+              if (updateDiscussion?.discussion?.id !== id || updateDiscussion.discussion.body !== body) {
+                throw new Error('Review the updated discussion #' + number);
+              }
+              console.log('Installation instructions verified ' + node.url);
+            }
+          }
+
+          editDiscussions().catch(error => {
+            console.error(error.message);
+            process.exitCode = 1;
+          });
+          NODE
